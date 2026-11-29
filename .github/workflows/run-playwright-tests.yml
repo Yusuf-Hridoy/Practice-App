@@ -68,3 +68,27 @@ jobs:
           name: playwright-report
           path: tests/playwright-report
           retention-days: 14
+
+      # Asks an AI for a better locator wherever a test fell back to a backup
+      # one, checks it on the live page and writes the suggestions to
+      # tests/ai-report. Advisory only: it never fails the run.
+      - name: AI heal suggestions
+        if: always()
+        continue-on-error: true
+        working-directory: tests
+        env:
+          BASE_URL: https://practiceapp-six.vercel.app
+          AI_PROVIDER: ${{ vars.AI_PROVIDER }}
+          AI_MODEL: ${{ vars.AI_MODEL }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: npm run ai:heal
+
+      - name: Upload the AI heal suggestions
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ai-heal-suggestions
+          path: tests/ai-report
+          retention-days: 14
+          if-no-files-found: ignore
